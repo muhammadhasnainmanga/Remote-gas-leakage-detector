@@ -11,9 +11,9 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/static/css/dashboard.css?v=20261128-purposeful-animations" />
+    <link rel="stylesheet" href="/static/css/dashboard.css?v=20261129-lights" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
-    <script defer src="/static/js/dashboard.js?v=20261128-purposeful-animations"></script>
+    <script defer src="/static/js/dashboard.js?v=20261129-lights"></script>
   </head>
   <body>
     <div class="app-shell">
@@ -287,6 +287,37 @@
                 <button id="sendOledText" class="refresh-button" type="submit">Display text</button>
               </div>
             </form>
+          </section>
+          <section class="panel lights-panel">
+            <div class="lights-heading">
+              <div>
+                <p class="eyebrow">REMOTE CONTROL</p>
+                <h2>Lights</h2>
+                <p class="small-note">Add each light with its Pico GPIO pin, then use the switch to change its saved state.</p>
+              </div>
+              <span id="lightsCount" class="lights-count">0 lights</span>
+            </div>
+            <form id="lightForm" class="light-form">
+              <div class="light-field">
+                <label for="lightName">Light name</label>
+                <input id="lightName" name="name" type="text" maxlength="40" required placeholder="e.g. Desk lamp" autocomplete="off" />
+              </div>
+              <div class="light-field">
+                <label for="lightPin">Pico pin</label>
+                <select id="lightPin" name="gpio_pin" required>
+                <option value="" selected disabled>Select GPIO</option>
+                <option value="2">GP2</option><option value="3">GP3</option><option value="4">GP4</option><option value="5">GP5</option>
+                <option value="6">GP6</option><option value="7">GP7</option><option value="8">GP8</option><option value="9">GP9</option>
+                <option value="10">GP10</option><option value="11">GP11</option><option value="12">GP12</option><option value="13">GP13</option>
+                <option value="14">GP14</option><option value="15">GP15</option><option value="18">GP18</option><option value="19">GP19</option>
+                  <option value="20">GP20</option><option value="21">GP21</option><option value="22">GP22</option>
+                </select>
+              </div>
+              <button id="addLightButton" class="refresh-button" type="submit">Add light</button>
+            </form>
+            <p id="lightsMessage" class="small-note lights-message" role="status"></p>
+            <p id="lightsEmpty" class="lights-empty">No lights yet. Add one above to get started.</p>
+            <div id="lightsList" class="lights-list" aria-live="polite"></div>
           </section>
           <section class="animation-grid" aria-label="OLED display modes">
             <article class="panel animation-card" data-animation-card="heart">

@@ -493,6 +493,32 @@ h2 {
 .oled-text-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .oled-text-actions span { color: var(--muted); font-size: 10px; }
 .oled-text-actions .refresh-button { margin: 0; padding: 9px 14px; }
+.lights-panel { margin-bottom: 14px; }
+.lights-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.lights-heading h2 { margin: 0 0 5px; font: 700 17px Manrope, sans-serif; }
+.lights-heading .small-note { margin: 0 0 14px; }
+.lights-count { border: 1px solid #e4e7e9; border-radius: 20px; padding: 5px 10px; color: #68747e; font-size: 10px; white-space: nowrap; }
+.light-form { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(140px, 220px) auto; align-items: end; gap: 12px; }
+.light-field { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
+.light-field label { color: #596671; font-size: 11px; font-weight: 600; }
+.light-field input, .light-field select { width: 100%; min-width: 0; height: 40px; border: 1px solid #cbd3d9; border-radius: 7px; padding: 8px 10px; background: #fbfcfc; color: var(--ink); font: 12px "DM Sans", sans-serif; }
+.light-field input:focus, .light-field select:focus { outline: none; border-color: #63816d; box-shadow: 0 0 0 3px rgba(99, 129, 109, .12); }
+.light-form > .refresh-button { height: 40px; margin: 0; }
+.lights-message { min-height: 15px; margin: 9px 0 0; }
+.lights-empty { margin: 10px 0 0; padding: 15px; border: 1px dashed #d9dfe2; border-radius: 7px; color: var(--muted); font-size: 11px; text-align: center; }
+.lights-list { display: grid; gap: 8px; }
+.light-row { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 12px 14px; border: 1px solid #e8ebed; border-radius: 8px; background: #fbfcfc; }
+.light-info { min-width: 0; flex: 1; }
+.light-name { overflow: hidden; color: var(--ink); font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.light-pin { margin-top: 3px; color: var(--muted); font-size: 10px; }
+.light-state { min-width: 34px; color: #8a949c; font-size: 10px; font-weight: 700; text-align: right; }
+.light-row.is-on .light-state { color: var(--green); }
+.light-toggle { display: inline-flex; align-items: center; gap: 8px; border: 0; padding: 0; background: transparent; color: var(--muted); font: 600 10px "DM Sans", sans-serif; cursor: pointer; }
+.light-toggle:disabled { opacity: .55; cursor: wait; }
+.light-switch { position: relative; width: 37px; height: 21px; border-radius: 12px; background: #cbd2d7; transition: background 150ms ease; }
+.light-switch::after { position: absolute; top: 3px; left: 3px; width: 15px; height: 15px; border-radius: 50%; background: #fff; content: ""; transition: transform 150ms ease; }
+.light-row.is-on .light-switch { background: #4f8b70; }
+.light-row.is-on .light-switch::after { transform: translateX(16px); }
 .animation-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -770,6 +796,8 @@ h2 {
     grid-template-columns: 1fr;
   }
   .animation-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .light-form { grid-template-columns: minmax(0, 1fr) minmax(140px, 220px); }
+  .light-form > .refresh-button { grid-column: 1 / -1; justify-self: start; }
   .weight-content-grid {
     grid-template-columns: 1fr;
   }
@@ -793,6 +821,10 @@ h2 {
     width: 100%;
   }
   .animation-grid { grid-template-columns: 1fr; }
+  .light-form { grid-template-columns: 1fr; }
+  .light-form > .refresh-button { grid-column: 1; width: 100%; }
+  .light-row { gap: 9px; padding: 10px; }
+  .light-toggle { gap: 5px; }
   .oled-text-fields { grid-template-columns: 1fr; gap: 11px; }
   .oled-text-actions { align-items: stretch; flex-direction: column; }
   .oled-text-actions .refresh-button { width: 100%; margin: 0; }

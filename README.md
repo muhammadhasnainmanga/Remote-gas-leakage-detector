@@ -38,4 +38,6 @@ The OLED selector supports a heart, eye-only animations, inverted eyes/heart/sin
 - `GET/PUT /api/cylinder-settings`: read/update empty-cylinder tare in grams.
 - `GET/PUT /api/animation`: read the selected OLED animation and set it by keyword. The Neon `oled_animation_state` table must exist with its `id = 1` row.
 - `GET /api/animation` also returns the display mode and three text lines; `PUT /api/display-text` saves up to three 16-character lines in the same row.
+- `GET/POST /api/lights`: list or add a named light with its Pico GPIO pin.
+- `PUT /api/lights/{id}`: set a light's saved `is_on` state. The Pico polls `/api/lights` and applies each state to its configured GPIO.
 - `GET /health`: API health.

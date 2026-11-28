@@ -59,6 +59,15 @@ class OledText(BaseModel):
     line3: str = Field(default="", max_length=16)
 
 
+class LightCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=40)
+    gpio_pin: int = Field(ge=2, le=22)
+
+
+class LightState(BaseModel):
+    is_on: bool
+
+
 ANIMATIONS = {
     "heart": "Heart",
     "eyes_blink": "Blinking eyes",
@@ -71,6 +80,7 @@ ANIMATIONS = {
     "clock": "Current time",
     "random_clock": "Moving random clock",
 }
+LIGHT_GPIO_PINS = set(range(2, 16)) | {18, 19, 20, 21, 22}
 
 
 def require_database() -> str:
@@ -395,6 +405,82 @@ def update_display_text(text: OledText):
             "updated_at": state["updated_at"].isoformat()}
 
 
+@app.get("/api/lights")
+def get_lights(authorization: str | None = Header(default=None)):
+    if authorization is not None:
+        require_device_token(authorization)
+    try:
+        with psycopg.connect(require_database(), connect_timeout=10,
+                             row_factory=dict_row) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    SELECT id, name, gpio_pin, is_on, updated_at
+                    FROM lights ORDER BY id
+                """)
+                rows = cursor.fetchall()
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        print(f"Lights query failed: {type(exc).__name__}")
+        raise HTTPException(status_code=503, detail="Lights unavailable") from exc
+    return [
+        {"id": row["id"], "name": row["name"], "gpio_pin": row["gpio_pin"],
+         "is_on": row["is_on"], "updated_at": row["updated_at"].isoformat()}
+        for row in rows
+    ]
+
+
+@app.post("/api/lights", status_code=201)
+def create_light(light: LightCreate):
+    name = light.name.strip()
+    if not name:
+        raise HTTPException(status_code=422, detail="Light name cannot be blank")
+    if light.gpio_pin not in LIGHT_GPIO_PINS:
+        raise HTTPException(status_code=422, detail="Choose a free Pico GPIO pin from GP2-GP15 or GP18-GP22")
+    try:
+        with psycopg.connect(require_database(), connect_timeout=10,
+                             row_factory=dict_row) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    INSERT INTO lights (name, gpio_pin)
+                    VALUES (%s, %s)
+                    RETURNING id, name, gpio_pin, is_on, updated_at
+                """, (name, light.gpio_pin))
+                row = cursor.fetchone()
+    except psycopg.errors.UniqueViolation as exc:
+        raise HTTPException(status_code=409, detail="That name or GPIO pin is already in use") from exc
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        print(f"Light create failed: {type(exc).__name__}")
+        raise HTTPException(status_code=503, detail="Could not add light") from exc
+    return {"id": row["id"], "name": row["name"], "gpio_pin": row["gpio_pin"],
+            "is_on": row["is_on"], "updated_at": row["updated_at"].isoformat()}
+
+
+@app.put("/api/lights/{light_id}")
+def update_light(light_id: int, state: LightState):
+    try:
+        with psycopg.connect(require_database(), connect_timeout=10,
+                             row_factory=dict_row) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    UPDATE lights SET is_on = %s, updated_at = NOW()
+                    WHERE id = %s
+                    RETURNING id, name, gpio_pin, is_on, updated_at
+                """, (state.is_on, light_id))
+                row = cursor.fetchone()
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        print(f"Light update failed: {type(exc).__name__}")
+        raise HTTPException(status_code=503, detail="Could not update light") from exc
+    if row is None:
+        raise HTTPException(status_code=404, detail="Light not found")
+    return {"id": row["id"], "name": row["name"], "gpio_pin": row["gpio_pin"],
+            "is_on": row["is_on"], "updated_at": row["updated_at"].isoformat()}
+
+
 @app.post("/api/readings", status_code=201)
 def create_reading(reading: Reading, authorization: str | None = Header(default=None)):
     require_device_token(authorization)
@@ -541,6 +627,19 @@ def get_cylinder_settings():
         raise HTTPException(status_code=503, detail="Cylinder settings unavailable") from exc
     return {"empty_weight_grams": float(row[0] or 0) if row else 0}
 
+@app.get("/api/gastate")
+def getstate():
+    try:
+        with psycopg.connect(require_database(), connect_timeout=10) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT value, weight FROM light_state WHERE id = 1")
+                row = cursor.fetchone()
+    except HTTPException:
+        raise
+    except psycopg.Error as exc:
+        print(f"Cylinder settings query failed: {type(exc).__name__}")
+        raise HTTPException(status_code=503, detail="Cylinder settings unavailable") from exc
+    return {"name": float(row[0]), "value": row[1]}
 
 @app.put("/api/cylinder-settings")
 def update_cylinder_settings(settings: CylinderSettings):
