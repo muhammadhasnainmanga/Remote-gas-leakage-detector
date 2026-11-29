@@ -5,11 +5,11 @@ The Pico W sends MQ-2 and HX711 readings to a FastAPI service on Azure App Servi
 ## Current demo behavior
 
 - MQ-2 is sampled and uploaded continuously by `Project2-source/newMQ2.py`; there is no fixed upload interval. An email is queued after **10 consecutive readings at or above raw ADC threshold 17000**. One alert is sent per high streak; a below-threshold reading rearms it. The raw threshold is not calibrated LPG ppm.
-- Load-cell weight is averaged from five HX711 samples, rounded to the nearest 10 grams, and uploaded every **15 seconds**. Database values remain grams; the dashboard displays kilograms by default.
+- Load-cell weight is averaged from three HX711 samples, rounded to the nearest 10 grams, and uploaded every **10 seconds**. Database values remain grams; the dashboard displays kilograms by default.
 - Estimated gas is `max(gross_weight - empty_cylinder_weight, 0)`. If empty-cylinder tare is unset, it defaults to 0. The dashboard shows a 10 kg scale, a 1 kg email threshold, last checked value/time, and cylinder-email count/last-send time. The graph plots estimated gas remaining.
 - Low-gas email triggers when estimated gas falls below **1 kg**. It rearms only after weight rises to at least **1.2 kg**, which prevents noisy repeated emails around the threshold.
-- Pico assigns each reading a boot ID, sequence number, and (when NTP is available) device timestamp. The API also stores its own receive timestamp and deduplicates retries by device/boot/sequence.
-- Readings are sent immediately; if Wi-Fi or the API is unavailable, that sample is skipped. The timer callback only flags that a weight sample is due; HX711 and HTTP operations run in the main loop, outside the interrupt callback.
+- The Pico sends each reading's value and device ID, plus a device timestamp when NTP is available. The API stores its own receive timestamp.
+- Readings are sent immediately; if Wi-Fi or the API is unavailable, that sample is skipped. Sensor reads and HTTP requests run in the main loop.
 - Email sends happen from a database-backed outbox worker, outside the reading request. Failed sends are retried with increasing delays; the dashboard counts successful sends.
 
 ## Neon setup
@@ -26,14 +26,14 @@ The prototype keeps its database URL and device token directly in `app.py`; the 
 
 Copy `main.py` and `newMQ2.py` to the Pico W. Wi-Fi settings are directly in `main.py`; API URL and token are directly in `newMQ2.py`. `main.py` attempts NTP clock synchronization; if that fails, server receive timestamps remain available.
 
-The Pico timer is used only to set a flag every 15 seconds. Sampling the HX711 and making HTTP requests happen in the regular main loop, never in the interrupt callback.
+The Pico reads sensors and sends HTTP requests in the main loop.
 
 The website shows the gas-leakage and cylinder-weight dashboards. The OLED and light controls, along with the animation picker, are not shown in the website. Legacy API routes remain for existing Pico firmware. The repository copy of the Pico program is in [`firmware/blink.py`](firmware/blink.py).
 
 ## API endpoints
 
-- `POST /api/readings`: continuous MQ-2 readings. Payload includes `value`, `device_id`, `boot_id`, `sequence`, and optional `device_time`.
-- `POST /api/load-cell`: load-cell readings every 15 seconds, in grams, with the same deduplication/timestamp fields.
+- `POST /api/readings`: continuous MQ-2 readings. Payload includes `value`, `device_id`, and optional `device_time`.
+- `POST /api/load-cell`: load-cell readings every 10 seconds, in grams. Payload includes `weight_grams`, `device_id`, and optional `device_time`.
 - `GET /api/dashboard?period=hourly|daily|weekly&weight_period=hourly|daily|weekly`
 - `GET/PUT /api/cylinder-settings`: read/update empty-cylinder tare in grams.
 - `GET /api/animation`: legacy Pico display-state route; it returns the display mode and three text lines. The Neon `oled_animation_state` table must exist with its `id = 1` row.

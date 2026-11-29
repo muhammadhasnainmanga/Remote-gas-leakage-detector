@@ -32,16 +32,12 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 class Reading(BaseModel):
     value: int = Field(ge=0, le=65535)
     device_id: str = Field(min_length=1, max_length=64)
-    boot_id: str | None = Field(default=None, max_length=64)
-    sequence: int | None = Field(default=None, ge=0)
     device_time: datetime | None = None
 
 
 class LoadCellReading(BaseModel):
     weight_grams: float = Field(ge=0, le=100000)
     device_id: str = Field(min_length=1, max_length=64)
-    boot_id: str | None = Field(default=None, max_length=64)
-    sequence: int | None = Field(default=None, ge=0)
     device_time: datetime | None = None
 
 
@@ -185,30 +181,23 @@ def ensure_dashboard_tables() -> None:
                     WHERE status IN ('queued', 'retry', 'sending')
                 """)
                 for table in ("mq2_readings", "loadcell_reading"):
-                    cursor.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS boot_id TEXT")
-                    cursor.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS sequence BIGINT")
                     cursor.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS device_time TIMESTAMPTZ")
                     cursor.execute(f"""
                         CREATE INDEX IF NOT EXISTS idx_{table}_recorded_at
                         ON {table} (recorded_at DESC)
-                    """)
-                    cursor.execute(f"""
-                        CREATE UNIQUE INDEX IF NOT EXISTS idx_{table}_device_sequence
-                        ON {table} (device_id, boot_id, sequence)
                     """)
             print("Dashboard database tables are ready")
     except Exception as exc:
         print(f"Dashboard table setup failed: {type(exc).__name__}")
 
 
-def _enqueue_email(cursor, alert_type: str, device_id: str, reading_id: int,
-                   boot_id: str | None, sequence: int | None, payload: dict) -> None:
+def _enqueue_email(cursor, alert_type: str, device_id: str,
+                   reading_id: int, payload: dict) -> None:
     cursor.execute("""
         INSERT INTO notification_outbox
-            (alert_type, device_id, reading_id, boot_id, sequence, payload)
-        VALUES (%s, %s, %s, %s, %s, %s)
-        ON CONFLICT (device_id, alert_type, boot_id, sequence) DO NOTHING
-    """, (alert_type, device_id, reading_id, boot_id, sequence, Jsonb(payload)))
+            (alert_type, device_id, reading_id, payload)
+        VALUES (%s, %s, %s, %s)
+    """, (alert_type, device_id, reading_id, Jsonb(payload)))
 
 
 def _claim_email():
@@ -490,23 +479,11 @@ def create_reading(reading: Reading, authorization: str | None = Header(default=
             with connection.cursor() as cursor:
                 cursor.execute("""
                     INSERT INTO mq2_readings
-                        (value, device_id, boot_id, sequence, device_time)
-                    VALUES (%s, %s, %s, %s, %s)
-                    ON CONFLICT (device_id, boot_id, sequence) DO NOTHING
+                        (value, device_id, device_time)
+                    VALUES (%s, %s, %s)
                     RETURNING id, recorded_at
-                """, (reading.value, reading.device_id, reading.boot_id,
-                      reading.sequence, reading.device_time))
-                inserted = cursor.fetchone()
-                if inserted is None:
-                    cursor.execute("""
-                        SELECT id, recorded_at FROM mq2_readings
-                        WHERE device_id = %s AND boot_id = %s AND sequence = %s
-                    """, (reading.device_id, reading.boot_id, reading.sequence))
-                    duplicate = cursor.fetchone()
-                    if duplicate:
-                        return {"id": duplicate[0], "duplicate": True}
-                    raise RuntimeError("Could not save reading")
-                reading_id, recorded_at = inserted
+                """, (reading.value, reading.device_id, reading.device_time))
+                reading_id, recorded_at = cursor.fetchone()
 
                 cursor.execute("""
                     INSERT INTO mq2_sample_state (device_id) VALUES (%s)
@@ -530,7 +507,6 @@ def create_reading(reading: Reading, authorization: str | None = Header(default=
                 """, (high_streak, alert_active, reading.device_id))
                 if should_alert:
                     _enqueue_email(cursor, "mq2", reading.device_id, reading_id,
-                                   reading.boot_id, reading.sequence,
                                    {"value": reading.value, "threshold": LPG_RAW_THRESHOLD,
                                     "consecutive_samples": MQ2_ALERT_SAMPLES,
                                     "device_id": reading.device_id,
@@ -562,23 +538,11 @@ def create_load_cell_reading(reading: LoadCellReading,
                 empty_grams = float(empty_grams or 0)
                 cursor.execute("""
                     INSERT INTO loadcell_reading
-                        (weight_grams, device_id, boot_id, sequence, device_time)
-                    VALUES (%s, %s, %s, %s, %s)
-                    ON CONFLICT (device_id, boot_id, sequence) DO NOTHING
+                        (weight_grams, device_id, device_time)
+                    VALUES (%s, %s, %s)
                     RETURNING id, recorded_at
-                """, (reading.weight_grams, reading.device_id, reading.boot_id,
-                      reading.sequence, reading.device_time))
-                inserted = cursor.fetchone()
-                if inserted is None:
-                    cursor.execute("""
-                        SELECT id, recorded_at FROM loadcell_reading
-                        WHERE device_id = %s AND boot_id = %s AND sequence = %s
-                    """, (reading.device_id, reading.boot_id, reading.sequence))
-                    duplicate = cursor.fetchone()
-                    if duplicate:
-                        return {"id": duplicate[0], "duplicate": True}
-                    raise RuntimeError("Could not save load-cell reading")
-                reading_id, recorded_at = inserted
+                """, (reading.weight_grams, reading.device_id, reading.device_time))
+                reading_id, recorded_at = cursor.fetchone()
                 remaining_grams = max(0.0, reading.weight_grams - empty_grams)
                 was_low = bool(low_alert_active)
                 should_alert = remaining_grams < CYLINDER_LOW_GRAMS and not was_low
@@ -596,7 +560,6 @@ def create_load_cell_reading(reading: LoadCellReading,
                 """, (empty_grams, low_alert_active))
                 if should_alert:
                     _enqueue_email(cursor, "cylinder", reading.device_id, reading_id,
-                                   reading.boot_id, reading.sequence,
                                    {"weight_grams": reading.weight_grams,
                                     "empty_weight_grams": empty_grams,
                                     "remaining_grams": remaining_grams,
