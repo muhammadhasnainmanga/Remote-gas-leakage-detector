@@ -26,82 +26,6 @@ function formatDate(value) { if (!value) return '—'; const date = new Date(val
 
 function setText(id, value) { const element = $(id); if (element) element.textContent = value; }
 
-function renderLights(lights) {
-  const list = $('lightsList');
-  list.replaceChildren();
-  $('lightsEmpty').hidden = lights.length > 0;
-  setText('lightsCount', `${lights.length} ${lights.length === 1 ? 'light' : 'lights'}`);
-
-  lights.forEach((light) => {
-    const row = document.createElement('article');
-    row.className = `light-row${light.is_on ? ' is-on' : ''}`;
-
-    const info = document.createElement('div');
-    info.className = 'light-info';
-    const name = document.createElement('div');
-    name.className = 'light-name';
-    name.textContent = light.name;
-    const pin = document.createElement('div');
-    pin.className = 'light-pin';
-    pin.textContent = `Pico GPIO ${light.gpio_pin}`;
-    info.append(name, pin);
-
-    const state = document.createElement('span');
-    state.className = 'light-state';
-    state.textContent = light.is_on ? 'ON' : 'OFF';
-
-    const toggle = document.createElement('button');
-    toggle.className = 'light-toggle';
-    toggle.type = 'button';
-    toggle.setAttribute('role', 'switch');
-    toggle.setAttribute('aria-checked', String(light.is_on));
-    toggle.setAttribute('aria-label', `${light.is_on ? 'Turn off' : 'Turn on'} ${light.name}`);
-    const switchTrack = document.createElement('span');
-    switchTrack.className = 'light-switch';
-    toggle.append(switchTrack, document.createTextNode('Toggle'));
-    toggle.addEventListener('click', () => updateLight(light, !light.is_on, toggle));
-
-    row.append(info, state, toggle);
-    list.append(row);
-  });
-}
-
-async function fetchLights() {
-  try {
-    const response = await fetch('/api/lights', { cache: 'no-store' });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.detail || `API returned ${response.status}`);
-    renderLights(data);
-    if ($('lightsMessage').dataset.error) setText('lightsMessage', '');
-    $('lightsMessage').dataset.error = '';
-  } catch (error) {
-    setText('lightsMessage', `Could not load lights: ${error.message}`);
-    $('lightsMessage').dataset.error = 'true';
-  }
-}
-
-async function updateLight(light, isOn, button) {
-  button.disabled = true;
-  setText('lightsMessage', `Updating ${light.name}…`);
-  try {
-    const response = await fetch(`/api/lights/${light.id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ is_on: isOn }),
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.detail || `API returned ${response.status}`);
-    await fetchLights();
-    $('lightsMessage').dataset.error = '';
-    setText('lightsMessage', `${data.name} is ${data.is_on ? 'on' : 'off'}.`);
-  } catch (error) {
-    $('lightsMessage').dataset.error = 'true';
-    setText('lightsMessage', `Could not update light: ${error.message}`);
-  } finally {
-    button.disabled = false;
-  }
-}
-
 function toDisplayWeight(grams) { return weightUnit === 'kg' ? grams / 1000 : grams; }
 
 function formatWeightNumber(value) {
@@ -312,10 +236,6 @@ async function fetchRecentData() {
 function showView(view) {
   $('leakagePage').hidden = view !== 'leakage';
   $('weightPage').hidden = view !== 'weight';
-  $('controlsPage').hidden = view !== 'controls';
-  if (view === 'controls') {
-    fetchLights();
-  }
   document.querySelectorAll('.nav-button').forEach((button) => {
     const active = button.dataset.view === view;
     button.classList.toggle('active', active);
@@ -328,66 +248,6 @@ function showView(view) {
 
 
 document.querySelectorAll('.nav-button').forEach((button) => button.addEventListener('click', () => showView(button.dataset.view)));
-$('oledTextForm').addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const button = $('sendOledText');
-  const message = $('oledTextMessage');
-  button.disabled = true;
-  message.textContent = 'Sending text…';
-  try {
-    const response = await fetch('/api/display-text', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        line1: $('oledTextLine1').value,
-        line2: $('oledTextLine2').value,
-        line3: $('oledTextLine3').value,
-      }),
-    });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.detail || `API returned ${response.status}`);
-    message.textContent = 'Text saved. The Pico will show it on its next check.';
-  } catch (error) {
-    message.textContent = `Could not send text: ${error.message}`;
-  } finally {
-    button.disabled = false;
-  }
-});
-$('lightForm').addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const button = $('addLightButton');
-  button.disabled = true;
-  setText('lightsMessage', 'Adding light…');
-  try {
-    const response = await fetch('/api/lights', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: $('lightName').value,
-        gpio_pin: Number($('lightPin').value),
-      }),
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.detail || `API returned ${response.status}`);
-    $('lightForm').reset();
-    await fetchLights();
-    setText('lightsMessage', `${data.name} added. It starts off.`);
-  } catch (error) {
-    $('lightsMessage').dataset.error = 'true';
-    setText('lightsMessage', `Could not add light: ${error.message}`);
-  } finally {
-    button.disabled = false;
-  }
-});
-[
-  ['oledTextLine1', 'oledTextCount1'],
-  ['oledTextLine2', 'oledTextCount2'],
-  ['oledTextLine3', 'oledTextCount3'],
-].forEach(([inputId, countId]) => {
-  $(inputId).addEventListener('input', () => {
-    setText(countId, `${$(inputId).value.length}/16`);
-  });
-});
 
 document.querySelectorAll('.range-button:not(.weight-range-button)').forEach((button) => button.addEventListener('click', () => {
   currentPeriod = button.dataset.period;
@@ -444,8 +304,3 @@ document.querySelectorAll('.unit-button').forEach((button) => button.addEventLis
 $('refreshButton').addEventListener('click', fetchRecentData);
 fetchRecentData();
 setInterval(fetchRecentData, 15000);
-setInterval(() => {
-  if (!$('controlsPage').hidden) {
-    fetchLights();
-  }
-}, 5000);

@@ -28,7 +28,7 @@ Copy `main.py` and `newMQ2.py` to the Pico W. Wi-Fi settings are directly in `ma
 
 The Pico timer is used only to set a flag every 15 seconds. Sampling the HX711 and making HTTP requests happen in the regular main loop, never in the interrupt callback.
 
-The website provides custom OLED text and light controls; its animation picker has been removed. Existing Pico firmware can still read the legacy display-state API. The repository copy of the Pico program is in [`firmware/blink.py`](firmware/blink.py).
+The website shows the gas-leakage and cylinder-weight dashboards. The OLED and light controls, along with the animation picker, are not shown in the website. Legacy API routes remain for existing Pico firmware. The repository copy of the Pico program is in [`firmware/blink.py`](firmware/blink.py).
 
 ## API endpoints
 
