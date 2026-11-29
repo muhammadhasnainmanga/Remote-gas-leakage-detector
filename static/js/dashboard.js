@@ -5,19 +5,6 @@ let currentPeriod = 'hourly';
 let currentWeightPeriod = 'hourly';
 let weightUnit = 'kg';
 let lastDashboardData = null;
-const animationLabels = {
-  heart: 'Heart',
-  eyes_blink: 'Blinking eyes',
-  eyes_wink: 'Winking eyes',
-  eyes_look: 'Looking eyes',
-  inverse_eyes: 'Inverted eyes',
-  inverse_heart: 'Inverted heart',
-  inverse_wave: 'Inverted sine wave',
-  sine_wave: 'Sine wave',
-  clock: 'Current time',
-  random_clock: 'Moving random clock',
-};
-
 const rangeDescriptions = {
   hourly: 'Last hour · 1-minute averages',
   daily: 'Last 24 hours · 5-minute averages',
@@ -112,53 +99,6 @@ async function updateLight(light, isOn, button) {
     setText('lightsMessage', `Could not update light: ${error.message}`);
   } finally {
     button.disabled = false;
-  }
-}
-
-function renderAnimationState(state) {
-  const isText = state.display_mode === 'text';
-  setText('currentAnimationName', isText
-    ? 'Custom text'
-    : state.current_animation || animationLabels[state.keyword] || 'Unknown');
-  document.querySelectorAll('.animation-card').forEach((card) => {
-    const selected = !isText && card.dataset.animationCard === state.keyword;
-    card.classList.toggle('selected', selected);
-    const button = card.querySelector('.animation-select-button');
-    button.textContent = selected ? 'Selected' : 'Show on OLED';
-    button.setAttribute('aria-pressed', String(selected));
-  });
-}
-
-async function fetchAnimationState() {
-  try {
-    const response = await fetch('/api/animation', { cache: 'no-store' });
-    if (!response.ok) throw new Error(`API returned ${response.status}`);
-    renderAnimationState(await response.json());
-  } catch (error) {
-    setText('currentAnimationName', 'Unavailable');
-    setText('animationMessage', `Could not load: ${error.message}`);
-  }
-}
-
-async function selectAnimation(button) {
-  const keyword = button.dataset.keyword;
-  const message = $('animationMessage');
-  document.querySelectorAll('.animation-select-button').forEach((item) => { item.disabled = true; });
-  message.textContent = 'Saving…';
-  try {
-    const response = await fetch('/api/animation', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ keyword }),
-    });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.detail || `API returned ${response.status}`);
-    renderAnimationState(result);
-    message.textContent = 'Animation saved. The Pico will switch on its next check.';
-  } catch (error) {
-    message.textContent = `Could not save: ${error.message}`;
-  } finally {
-    document.querySelectorAll('.animation-select-button').forEach((item) => { item.disabled = false; });
   }
 }
 
@@ -372,9 +312,8 @@ async function fetchRecentData() {
 function showView(view) {
   $('leakagePage').hidden = view !== 'leakage';
   $('weightPage').hidden = view !== 'weight';
-  $('animationsPage').hidden = view !== 'animations';
-  if (view === 'animations') {
-    fetchAnimationState();
+  $('controlsPage').hidden = view !== 'controls';
+  if (view === 'controls') {
     fetchLights();
   }
   document.querySelectorAll('.nav-button').forEach((button) => {
@@ -389,11 +328,10 @@ function showView(view) {
 
 
 document.querySelectorAll('.nav-button').forEach((button) => button.addEventListener('click', () => showView(button.dataset.view)));
-document.querySelectorAll('.animation-select-button').forEach((button) => button.addEventListener('click', () => selectAnimation(button)));
 $('oledTextForm').addEventListener('submit', async (event) => {
   event.preventDefault();
   const button = $('sendOledText');
-  const message = $('animationMessage');
+  const message = $('oledTextMessage');
   button.disabled = true;
   message.textContent = 'Sending text…';
   try {
@@ -408,7 +346,6 @@ $('oledTextForm').addEventListener('submit', async (event) => {
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.detail || `API returned ${response.status}`);
-    renderAnimationState(result);
     message.textContent = 'Text saved. The Pico will show it on its next check.';
   } catch (error) {
     message.textContent = `Could not send text: ${error.message}`;
@@ -506,12 +443,9 @@ document.querySelectorAll('.unit-button').forEach((button) => button.addEventLis
 
 $('refreshButton').addEventListener('click', fetchRecentData);
 fetchRecentData();
-fetchAnimationState();
-fetchLights();
 setInterval(fetchRecentData, 15000);
 setInterval(() => {
-  if (!$('animationsPage').hidden) {
-    fetchAnimationState();
+  if (!$('controlsPage').hidden) {
     fetchLights();
   }
 }, 5000);

@@ -28,7 +28,7 @@ Copy `main.py` and `newMQ2.py` to the Pico W. Wi-Fi settings are directly in `ma
 
 The Pico timer is used only to set a flag every 15 seconds. Sampling the HX711 and making HTTP requests happen in the regular main loop, never in the interrupt callback.
 
-The OLED selector supports a heart, eye-only animations, inverted eyes/heart/sine wave, a sine wave, Pakistan local time, and a moving random clock. The repository copy of the Pico program is in [`firmware/blink.py`](firmware/blink.py); it uses the API settings and OLED driver already on the Pico.
+The website provides custom OLED text and light controls; its animation picker has been removed. Existing Pico firmware can still read the legacy display-state API. The repository copy of the Pico program is in [`firmware/blink.py`](firmware/blink.py).
 
 ## API endpoints
 
@@ -36,8 +36,8 @@ The OLED selector supports a heart, eye-only animations, inverted eyes/heart/sin
 - `POST /api/load-cell`: load-cell readings every 15 seconds, in grams, with the same deduplication/timestamp fields.
 - `GET /api/dashboard?period=hourly|daily|weekly&weight_period=hourly|daily|weekly`
 - `GET/PUT /api/cylinder-settings`: read/update empty-cylinder tare in grams.
-- `GET/PUT /api/animation`: read the selected OLED animation and set it by keyword. The Neon `oled_animation_state` table must exist with its `id = 1` row.
-- `GET /api/animation` also returns the display mode and three text lines; `PUT /api/display-text` saves up to three 16-character lines in the same row.
+- `GET /api/animation`: legacy Pico display-state route; it returns the display mode and three text lines. The Neon `oled_animation_state` table must exist with its `id = 1` row.
+- `PUT /api/display-text`: saves up to three 16-character lines for the OLED.
 - `GET/POST /api/lights`: list or add a named light with its Pico GPIO pin.
 - `PUT /api/lights/{id}`: set a light's saved `is_on` state. The Pico polls `/api/lights` and applies each state to its configured GPIO.
 - `GET /health`: API health.

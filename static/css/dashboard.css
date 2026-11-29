@@ -435,24 +435,6 @@ h2 {
   min-height: 0;
   padding: 20px 22px;
 }
-.animation-status {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
-  padding: 14px 18px;
-  color: #596671;
-  font-size: 12px;
-}
-.animation-status strong { color: var(--ink); }
-.animation-status-dot {
-  width: 8px;
-  height: 8px;
-  flex: 0 0 8px;
-  border-radius: 50%;
-  background: var(--green);
-}
-.animation-message { margin-left: auto; color: var(--muted); }
 .oled-text-panel { margin-bottom: 14px; }
 .oled-text-panel h2 { margin: 0 0 6px; font: 700 16px Manrope, sans-serif; }
 .oled-text-panel .small-note { margin: 0 0 14px; }
@@ -493,6 +475,7 @@ h2 {
 .oled-text-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .oled-text-actions span { color: var(--muted); font-size: 10px; }
 .oled-text-actions .refresh-button { margin: 0; padding: 9px 14px; }
+.oled-text-message { min-height: 15px; margin: 0; }
 .lights-panel { margin-bottom: 14px; }
 .lights-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .lights-heading h2 { margin: 0 0 5px; font: 700 17px Manrope, sans-serif; }
@@ -519,71 +502,6 @@ h2 {
 .light-switch::after { position: absolute; top: 3px; left: 3px; width: 15px; height: 15px; border-radius: 50%; background: #fff; content: ""; transition: transform 150ms ease; }
 .light-row.is-on .light-switch { background: #4f8b70; }
 .light-row.is-on .light-switch::after { transform: translateX(16px); }
-.animation-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-}
-.animation-card {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 16px;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
-}
-.animation-card.selected {
-  border-color: #7d9a89;
-  box-shadow: 0 0 0 2px rgba(62, 128, 104, .12);
-}
-.animation-preview {
-  display: grid;
-  width: 100%;
-  height: 142px;
-  place-items: center;
-  overflow: hidden;
-  border: 1px solid #edf0f1;
-  border-radius: 7px;
-  background: #f7f8f8;
-}
-.animation-preview svg {
-  width: 150px;
-  max-width: 88%;
-  height: 100px;
-  fill: none;
-  stroke: #496b8b;
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.animation-preview .eye { fill: #496b8b; stroke: none; }
-.preview-heart svg { fill: rgba(231, 123, 67, .16); stroke: #c87550; }
-.preview-eyes svg { stroke: #496b8b; }
-.preview-inverse { background: #fff; }
-.preview-inverse svg { stroke: #344c5e; }
-.preview-inverse svg circle,
-.preview-inverse svg path,
-.preview-inverse svg ellipse { fill: none; }
-.preview-inverse .eye { fill: #fff; }
-.preview-wave-line svg { stroke: #648b78; }
-.preview-clock svg { stroke: #648b78; }
-.animation-card h2 {
-  margin: 14px 0 4px;
-  font: 700 15px Manrope, sans-serif;
-}
-.animation-card p {
-  min-height: 34px;
-  margin: 0 0 15px;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.5;
-}
-.animation-select-button { margin: auto 0 0; }
-.animation-card.selected .animation-select-button {
-  border-color: #a8c2b3;
-  background: #edf4ef;
-  color: #315f4c;
-}
 .weight-content-grid {
   margin-top: 14px;
   grid-template-columns: minmax(0, 1.8fr) minmax(250px, 0.8fr);
@@ -795,7 +713,6 @@ h2 {
   .content-grid {
     grid-template-columns: 1fr;
   }
-  .animation-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .light-form { grid-template-columns: minmax(0, 1fr) minmax(140px, 220px); }
   .light-form > .refresh-button { grid-column: 1 / -1; justify-self: start; }
   .weight-content-grid {
@@ -820,7 +737,6 @@ h2 {
     order: 3;
     width: 100%;
   }
-  .animation-grid { grid-template-columns: 1fr; }
   .light-form { grid-template-columns: 1fr; }
   .light-form > .refresh-button { grid-column: 1; width: 100%; }
   .light-row { gap: 9px; padding: 10px; }
@@ -828,8 +744,6 @@ h2 {
   .oled-text-fields { grid-template-columns: 1fr; gap: 11px; }
   .oled-text-actions { align-items: stretch; flex-direction: column; }
   .oled-text-actions .refresh-button { width: 100%; margin: 0; }
-  .animation-status { align-items: flex-start; flex-wrap: wrap; }
-  .animation-message { width: 100%; margin-left: 18px; }
   .header-actions {
     gap: 6px;
     font-size: 9px;
