@@ -113,26 +113,15 @@
                     Load data to see the chart
                   </p>
                 </div>
-                <div class="range-tabs" role="group" aria-label="Graph range">
+                <div class="range-tabs" role="group" aria-label="MQ-2 graph range">
                   <button
-                    class="range-button active"
-                    data-period="hourly"
-                    aria-pressed="true"
-                  >
-                    Hourly</button
-                  ><button
-                    class="range-button"
-                    data-period="daily"
-                    aria-pressed="false"
-                  >
-                    Daily</button
-                  ><button
-                    class="range-button"
-                    data-period="weekly"
-                    aria-pressed="false"
-                  >
-                    Weekly
-                  </button>
+                    class="range-button" data-period="30m" aria-pressed="false">30m</button>
+                  <button class="range-button active" data-period="1h" aria-pressed="true">1h</button>
+                  <button class="range-button" data-period="6h" aria-pressed="false">6h</button>
+                  <button class="range-button" data-period="12h" aria-pressed="false">12h</button>
+                  <button class="range-button" data-period="24h" aria-pressed="false">24h</button>
+                  <button class="range-button" data-period="7d" aria-pressed="false">7d</button>
+                  <button class="range-button" data-period="1mo" aria-pressed="false">1 month</button>
                 </div>
               </div>
               <div class="chart-wrap">
@@ -176,8 +165,7 @@
           </section>
           <footer class="page-footer">
             <span
-              >Hourly = 1-minute averages · daily = 5-minute averages · weekly =
-              hourly averages.</span
+              >Select a range to update each graph. Longer ranges use wider average intervals.</span
             ><span>Use “Get recent data” to query Neon again.</span>
           </footer>
         </section>
@@ -219,6 +207,11 @@
               <p id="weightLastTime" class="small-note">Last checked: —</p>
               <p class="small-note">Cylinder emails sent: <strong id="cylinderEmailsSent">0</strong></p>
             </div>
+            <div class="usage-summary" aria-label="Average gas use estimates">
+              <div><span>AVG DAILY USE</span><strong id="averageDailyUse">—</strong></div>
+              <div><span>AVG MONTHLY USE</span><strong id="averageMonthlyUse">—</strong></div>
+            </div>
+            <p class="small-note">Estimated from the first and latest saved weights; refills are not accounted for.</p>
             <p id="cylinderLastEmail" class="small-note">Last cylinder email: none</p>
           </article>
           <section class="content-grid weight-content-grid">
@@ -230,9 +223,13 @@
                   <p class="panel-subtitle" id="weightRangeDescription">Last hour · original readings</p>
                 </div>
                 <div class="range-tabs weight-range-tabs" role="group" aria-label="Weight graph range">
-                  <button class="range-button weight-range-button active" data-weight-period="hourly" aria-pressed="true">Hourly</button>
-                  <button class="range-button weight-range-button" data-weight-period="daily" aria-pressed="false">Daily</button>
-                  <button class="range-button weight-range-button" data-weight-period="weekly" aria-pressed="false">Weekly</button>
+                  <button class="range-button weight-range-button" data-weight-period="30m" aria-pressed="false">30m</button>
+                  <button class="range-button weight-range-button active" data-weight-period="1h" aria-pressed="true">1h</button>
+                  <button class="range-button weight-range-button" data-weight-period="6h" aria-pressed="false">6h</button>
+                  <button class="range-button weight-range-button" data-weight-period="12h" aria-pressed="false">12h</button>
+                  <button class="range-button weight-range-button" data-weight-period="24h" aria-pressed="false">24h</button>
+                  <button class="range-button weight-range-button" data-weight-period="7d" aria-pressed="false">7d</button>
+                  <button class="range-button weight-range-button" data-weight-period="1mo" aria-pressed="false">1 month</button>
                 </div>
               </div>
               <div class="chart-wrap">

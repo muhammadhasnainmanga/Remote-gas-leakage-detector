@@ -247,6 +247,7 @@ h2 {
 }
 .range-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 3px;
   padding: 3px;
   border: 1px solid #e1e6e3;
@@ -254,7 +255,7 @@ h2 {
   background: #f5f7f6;
 }
 .range-button {
-  min-width: 70px;
+  min-width: 48px;
   min-height: 36px;
   padding: 8px 12px;
   border: 1px solid transparent;
@@ -441,6 +442,31 @@ h2 {
 }
 .weight-panel .small-note {
   margin-top: 9px;
+}
+.usage-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 14px;
+}
+.usage-summary div {
+  display: grid;
+  gap: 4px;
+  min-width: 145px;
+  padding: 10px 12px;
+  border: 1px solid #e1e6e3;
+  border-radius: 7px;
+  background: #f8faf8;
+}
+.usage-summary span {
+  color: #87919a;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .6px;
+}
+.usage-summary strong {
+  color: #344c3e;
+  font-size: 14px;
 }
 .settings-panel h2 {
   margin-bottom: 9px;

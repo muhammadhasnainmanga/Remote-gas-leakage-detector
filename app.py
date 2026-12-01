@@ -627,15 +627,24 @@ def update_cylinder_settings(settings: CylinderSettings):
 
 
 @app.get("/api/dashboard")
-def dashboard_data(period: str = Query(default="hourly"),
-                   weight_period: str = Query(default="hourly")):
-    valid_periods = {"hourly", "daily", "weekly"}
+def dashboard_data(period: str = Query(default="1h"),
+                   weight_period: str = Query(default="1h")):
+    ranges = {
+        "30m": ("30 minutes", "1 minute", "1 minute"),
+        "1h": ("1 hour", "1 minute", "1 minute"),
+        "6h": ("6 hours", "5 minutes", "5 minutes"),
+        "12h": ("12 hours", "10 minutes", "10 minutes"),
+        "24h": ("24 hours", "30 minutes", "15 minutes"),
+        "7d": ("7 days", "1 hour", "1 hour"),
+        "1mo": ("30 days", "4 hours", "6 hours"),
+    }
+    valid_periods = set(ranges)
     if period not in valid_periods:
-        period = "hourly"
+        period = "1h"
     if weight_period not in valid_periods:
-        weight_period = "hourly"
-    windows = {"hourly": "1 hour", "daily": "24 hours", "weekly": "7 days"}
-    bucket_widths = {"hourly": "1 minute", "daily": "5 minutes", "weekly": "1 hour"}
+        weight_period = "1h"
+    mq2_window, mq2_bucket, _ = ranges[period]
+    weight_window, _, weight_bucket = ranges[weight_period]
     try:
         with psycopg.connect(require_database(), connect_timeout=10,
                              row_factory=dict_row) as connection:
@@ -658,7 +667,7 @@ def dashboard_data(period: str = Query(default="hourly"),
                     FROM mq2_readings
                     WHERE recorded_at >= NOW() - %s::interval
                     GROUP BY bucket ORDER BY bucket
-                """, (bucket_widths[period], windows[period]))
+                """, (mq2_bucket, mq2_window))
                 mq2_points = cursor.fetchall()
                 cursor.execute("""
                     SELECT high_streak, alert_active FROM mq2_sample_state
@@ -676,12 +685,20 @@ def dashboard_data(period: str = Query(default="hourly"),
                 """)
                 load_cell = cursor.fetchone()
                 cursor.execute("""
-                    SELECT weight_grams, recorded_at
+                    SELECT date_bin(%s::interval, recorded_at,
+                                    TIMESTAMPTZ '2000-01-01 00:00:00+00') AS bucket,
+                           AVG(weight_grams)::double precision AS weight_grams
                     FROM loadcell_reading
                     WHERE recorded_at >= NOW() - %s::interval
-                    ORDER BY recorded_at
-                """, (windows[weight_period],))
+                    GROUP BY bucket ORDER BY bucket
+                """, (weight_bucket, weight_window))
                 weight_points = cursor.fetchall()
+                cursor.execute("""
+                    SELECT weight_grams, recorded_at
+                    FROM loadcell_reading WHERE device_id = %s
+                    ORDER BY recorded_at ASC LIMIT 1
+                """, (load_cell["device_id"],) if load_cell else ("",))
+                first_load_cell = cursor.fetchone()
                 cursor.execute("SELECT empty_weight_grams FROM cylinder_settings WHERE id = 1")
                 settings = cursor.fetchone()
                 cursor.execute("""
@@ -725,6 +742,15 @@ def dashboard_data(period: str = Query(default="hourly"),
         cylinder_outbox["last_sent_at"] if cylinder_outbox else None, legacy_stats["cylinder_last"]
     ]), default=None)
 
+    daily_use_grams = None
+    monthly_use_grams = None
+    if first_load_cell and load_cell:
+        elapsed_hours = (load_cell["recorded_at"] - first_load_cell["recorded_at"]).total_seconds() / 3600
+        if elapsed_hours > 0:
+            total_use = max(0.0, float(first_load_cell["weight_grams"]) - float(load_cell["weight_grams"]))
+            daily_use_grams = total_use / elapsed_hours * 24
+            monthly_use_grams = daily_use_grams * 30
+
     return {
         "period": period,
         "weight_period": weight_period,
@@ -760,11 +786,13 @@ def dashboard_data(period: str = Query(default="hourly"),
             "recorded_at": _iso(load_cell["recorded_at"]) if load_cell else None,
             "empty_weight_grams": round(empty_grams, 1),
             "remaining_grams": round(remaining_grams, 1) if remaining_grams is not None else None,
+            "average_daily_use_grams": round(daily_use_grams, 1) if daily_use_grams is not None else None,
+            "average_monthly_use_grams": round(monthly_use_grams, 1) if monthly_use_grams is not None else None,
             "capacity_grams": CYLINDER_CAPACITY_GRAMS,
             "low_threshold_grams": CYLINDER_LOW_GRAMS,
             "low_weight": remaining_grams is not None and remaining_grams < CYLINDER_LOW_GRAMS,
             "points": [
-                {"time": _iso(row["recorded_at"]),
+                {"time": _iso(row["bucket"]),
                  "weight_grams": round(max(0.0, float(row["weight_grams"]) - empty_grams), 1)}
                 for row in weight_points
             ],

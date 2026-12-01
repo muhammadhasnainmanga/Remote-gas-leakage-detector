@@ -5,17 +5,34 @@ let currentPeriod = 'hourly';
 let currentWeightPeriod = 'hourly';
 let weightUnit = 'kg';
 let lastDashboardData = null;
+const ranges = {
+  '30m': 'Last 30 minutes',
+  '1h': 'Last hour',
+  '6h': 'Last 6 hours',
+  '12h': 'Last 12 hours',
+  '24h': 'Last 24 hours',
+  '7d': 'Last 7 days',
+  '1mo': 'Last month',
+};
 const rangeDescriptions = {
-  hourly: 'Last hour · 1-minute averages',
-  daily: 'Last 24 hours · 5-minute averages',
-  weekly: 'Last 7 days · hourly averages',
+  '30m': 'Last 30 minutes · 1-minute averages',
+  '1h': 'Last hour · 1-minute averages',
+  '6h': 'Last 6 hours · 5-minute averages',
+  '12h': 'Last 12 hours · 10-minute averages',
+  '24h': 'Last 24 hours · 30-minute averages',
+  '7d': 'Last 7 days · hourly averages',
+  '1mo': 'Last 30 days · 4-hour averages',
 };
 const weightRangeDescriptions = {
-  hourly: 'Last hour · original readings',
-  daily: 'Last 24 hours · original readings',
-  weekly: 'Last 7 days · original readings',
+  '30m': 'Last 30 minutes · 1-minute averages',
+  '1h': 'Last hour · 1-minute averages',
+  '6h': 'Last 6 hours · 5-minute averages',
+  '12h': 'Last 12 hours · 10-minute averages',
+  '24h': 'Last 24 hours · 15-minute averages',
+  '7d': 'Last 7 days · hourly averages',
+  '1mo': 'Last 30 days · 6-hour averages',
 };
-const validPeriods = new Set(['hourly', 'daily', 'weekly']);
+const validPeriods = new Set(Object.keys(ranges));
 
 const numberFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 const dateFormat = new Intl.DateTimeFormat(undefined, { timeZone: 'Asia/Karachi', dateStyle: 'medium', timeStyle: 'short' });
@@ -60,7 +77,7 @@ function renderChart(points, period, threshold) {
   }
   const labels = points.map((point) => {
     const date = new Date(point.time);
-    return period === 'weekly'
+    return period === '7d' || period === '1mo' || period === '24h'
       ? date.toLocaleString([], { timeZone: 'Asia/Karachi', month: 'short', day: 'numeric', hour: 'numeric' })
       : date.toLocaleTimeString([], { timeZone: 'Asia/Karachi', hour: 'numeric', minute: '2-digit' });
   });
@@ -130,7 +147,7 @@ function renderWeightChart(points, period) {
         scales: {
           x: { type: 'linear', grid: { display: false }, ticks: { color: '#8a949c', maxTicksLimit: 8, maxRotation: 0, callback: (value) => {
             const date = new Date(value);
-            return currentWeightPeriod === 'weekly'
+            return currentWeightPeriod === '7d' || currentWeightPeriod === '1mo' || currentWeightPeriod === '24h'
               ? date.toLocaleString([], { timeZone: 'Asia/Karachi', month: 'short', day: 'numeric' })
               : date.toLocaleTimeString([], { timeZone: 'Asia/Karachi', hour: 'numeric', minute: '2-digit' });
           } } },
@@ -188,6 +205,12 @@ function renderData(data) {
   setText('cylinderLastEmail', cylinder.emails.last_sent_at
     ? `Last cylinder email: ${formatDate(cylinder.emails.last_sent_at)}`
     : 'Last cylinder email: none yet');
+  setText('averageDailyUse', cylinder.average_daily_use_grams === null
+    ? 'Need more readings'
+    : displayWeight(cylinder.average_daily_use_grams) + '/day');
+  setText('averageMonthlyUse', cylinder.average_monthly_use_grams === null
+    ? 'Need more readings'
+    : displayWeight(cylinder.average_monthly_use_grams) + '/month');
   if (document.activeElement !== $('emptyCylinderKg')) {
     $('emptyCylinderKg').value = (cylinder.empty_weight_grams / 1000).toFixed(2);
   }
@@ -209,8 +232,8 @@ function renderData(data) {
 //getting all the last data, values, and all type of true and false
 async function fetchRecentData() {
   const button = $('refreshButton');
-  currentPeriod = validPeriods.has(currentPeriod) ? currentPeriod : 'hourly';
-  currentWeightPeriod = validPeriods.has(currentWeightPeriod) ? currentWeightPeriod : 'hourly';
+  currentPeriod = validPeriods.has(currentPeriod) ? currentPeriod : '1h';
+  currentWeightPeriod = validPeriods.has(currentWeightPeriod) ? currentWeightPeriod : '1h';
   button.disabled = true;
   button.textContent = 'Fetching…';
   try {
