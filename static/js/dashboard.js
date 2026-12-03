@@ -211,8 +211,8 @@ function renderData(data) {
   setText('averageMonthlyUse', cylinder.average_monthly_use_grams === null
     ? 'Need more readings'
     : displayWeight(cylinder.average_monthly_use_grams) + '/month');
-  if (document.activeElement !== $('emptyCylinderKg')) {
-    $('emptyCylinderKg').value = (cylinder.empty_weight_grams / 1000).toFixed(2);
+  if (document.activeElement !== $('emptyCylinderGrams')) {
+    $('emptyCylinderGrams').value = String(Math.round(cylinder.empty_weight_grams));
   }
   const capacityKg = cylinder.capacity_grams / 1000;
   const remainingKg = cylinder.has_reading ? cylinder.remaining_grams / 1000 : 0;
@@ -283,7 +283,7 @@ document.querySelectorAll('.range-button:not(.weight-range-button)').forEach((bu
 }));
 $('cylinderSettingsForm').addEventListener('submit', async (event) => {
   event.preventDefault();
-  const emptyWeightKg = Number($('emptyCylinderKg').value);
+  const emptyWeightGrams = Number($('emptyCylinderGrams').value);
   const button = $('saveCylinderSettings');
   const message = $('settingsMessage');
   button.disabled = true;
@@ -292,7 +292,7 @@ $('cylinderSettingsForm').addEventListener('submit', async (event) => {
     const response = await fetch('/api/cylinder-settings', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ empty_weight_grams: emptyWeightKg}),
+      body: JSON.stringify({ empty_weight_grams: emptyWeightGrams }),
     });
     if (!response.ok) throw new Error(`API returned ${response.status}`);
     message.textContent = 'Empty cylinder weight saved.';

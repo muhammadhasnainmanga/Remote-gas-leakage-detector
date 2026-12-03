@@ -244,11 +244,11 @@
             <article class="panel settings-panel">
               <p class="eyebrow">CYLINDER SETUP</p>
               <h2>Empty cylinder weight</h2>
-              <p class="small-note">Enter the empty cylinder weight. If unknown, 0 kg is used until you set it.</p>
+              <p class="small-note">Enter the empty cylinder weight in grams. If unknown, 0 g is used until you set it.</p>
               <form id="cylinderSettingsForm" class="settings-form">
-                <label for="emptyCylinderKg">Empty weight (grams)</label>
+                <label for="emptyCylinderGrams">Empty weight (grams)</label>
                 <div class="settings-input-row">
-                  <input id="emptyCylinderKg" name="empty_weight_kg" type="number" step="1" required value="0" placeholder="e.g. 12.5" />
+                  <input id="emptyCylinderGrams" name="empty_weight_grams" type="number" step="1" min="0" required value="0" placeholder="e.g. 12500" />
                   <button id="saveCylinderSettings" class="refresh-button" type="submit">Save</button>
                 </div>
                 <p id="settingsMessage" class="small-note" role="status"></p>
