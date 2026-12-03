@@ -315,13 +315,20 @@ def create_load_cell_reading(reading: LoadCellReading,
         with psycopg.connect(url, connect_timeout=10) as connection:
             with connection.cursor() as cursor:
                 cursor.execute("""
+                    SELECT empty_weight_grams, low_alert_active
+                    FROM cylinder_settings WHERE id = 1 FOR UPDATE
+                """)
+                settings = cursor.fetchone()
+                empty_grams, low_alert_active = settings if settings else (0, False)
+                empty_grams = float(empty_grams or 0)
+                cursor.execute("""
                     INSERT INTO loadcell_reading
                         (weight_grams, device_id, device_time)
                     VALUES (%s, %s, %s)
                     RETURNING id, recorded_at
                 """, (reading.weight_grams, reading.device_id, reading.device_time))
                 reading_id, recorded_at = cursor.fetchone()
-                remaining_grams = max(0.0, reading.weight_grams)
+                remaining_grams = max(0.0, reading.weight_grams - empty_grams)
                 was_low = bool(low_alert_active)
                 should_alert = remaining_grams < CYLINDER_LOW_GRAMS and not was_low
                 if remaining_grams >= CYLINDER_REARM_GRAMS:
