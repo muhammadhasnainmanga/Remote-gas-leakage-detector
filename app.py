@@ -372,7 +372,7 @@ def get_cylinder_settings():
     except psycopg.Error as exc:
         print(f"Cylinder settings query failed: {type(exc).__name__}")
         raise HTTPException(status_code=503, detail="Cylinder settings unavailable") from exc
-    return {"empty_weight_grams": float(row[0] or 0) if row else 0}
+    return {"empty_weight_grams": float(row[0] or 0) if row else 0.0}
 
 @app.get("/api/gastate")
 def getstate():
