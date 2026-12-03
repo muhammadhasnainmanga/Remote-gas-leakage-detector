@@ -6,6 +6,7 @@ The Pico W sends MQ-2 and HX711 readings to a FastAPI service on Azure App Servi
 
 - MQ-2 is sampled and uploaded continuously by `Project2-source/newMQ2.py`; there is no fixed upload interval. An email is queued after **10 consecutive readings at or above raw ADC threshold 17000**. One alert is sent per high streak; a below-threshold reading rearms it. The raw threshold is not calibrated LPG ppm.
 - Load-cell weight is averaged from three HX711 samples, rounded to the nearest 10 grams, and uploaded every **10 seconds**. Database values remain grams; the dashboard displays kilograms by default.
+- The cylinder graph shows the latest reading in each chart interval instead of averaging readings in that interval.
 - Estimated gas is `max(gross_weight - empty_cylinder_weight, 0)`. If empty-cylinder tare is unset, it defaults to 0. The dashboard shows a 10 kg scale, a 1 kg email threshold, last checked value/time, and cylinder-email count/last-send time. The graph plots estimated gas remaining.
 - Both graphs can show the last 30 minutes, 1, 6, 12, or 24 hours, 7 days, or 30 days. Longer ranges group readings into wider time buckets. Average daily use is the first-to-latest weight decrease divided by elapsed hours, then multiplied by 24; the monthly estimate is the daily estimate multiplied by 30. These estimates do not account for refills.
 - Low-gas email triggers when estimated gas falls below **1 kg**. It rearms only after weight rises to at least **1.2 kg**, which prevents noisy repeated emails around the threshold.

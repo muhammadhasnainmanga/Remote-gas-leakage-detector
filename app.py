@@ -482,12 +482,15 @@ def dashboard_data(period: str = Query(default="1h"),
                 """)
                 load_cell = cursor.fetchone()
                 cursor.execute("""
-                    SELECT date_bin(%s::interval, recorded_at,
-                                    TIMESTAMPTZ '2000-01-01 00:00:00+00') AS bucket,
-                           AVG(weight_grams)::double precision AS weight_grams
-                    FROM loadcell_reading
-                    WHERE recorded_at >= NOW() - %s::interval
-                    GROUP BY bucket ORDER BY bucket
+                    SELECT DISTINCT ON (bucket) bucket, weight_grams, recorded_at
+                    FROM (
+                        SELECT date_bin(%s::interval, recorded_at,
+                                        TIMESTAMPTZ '2000-01-01 00:00:00+00') AS bucket,
+                               weight_grams, recorded_at
+                        FROM loadcell_reading
+                        WHERE recorded_at >= NOW() - %s::interval
+                    ) AS bucketed_readings
+                    ORDER BY bucket, recorded_at DESC
                 """, (weight_bucket, weight_window))
                 weight_points = cursor.fetchall()
                 cursor.execute("""
@@ -588,7 +591,7 @@ def dashboard_data(period: str = Query(default="1h"),
             "low_threshold_grams": CYLINDER_LOW_GRAMS,
             "low_weight": remaining_grams is not None and remaining_grams < CYLINDER_LOW_GRAMS,
             "points": [
-                {"time": _iso(row["bucket"]),
+                {"time": _iso(row["recorded_at"]),
                  "weight_grams": round(float(row["weight_grams"]), 1)}
                 for row in weight_points
             ],
