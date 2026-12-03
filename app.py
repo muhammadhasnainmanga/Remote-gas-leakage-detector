@@ -328,7 +328,8 @@ def create_load_cell_reading(reading: LoadCellReading,
                     RETURNING id, recorded_at
                 """, (reading.weight_grams, reading.device_id, reading.device_time))
                 reading_id, recorded_at = cursor.fetchone()
-                remaining_grams = max(0.0, reading.weight_grams - empty_grams)
+                # The Pico sends remaining gas grams after subtracting the empty tare.
+                remaining_grams = max(0.0, reading.weight_grams)
                 was_low = bool(low_alert_active)
                 should_alert = remaining_grams < CYLINDER_LOW_GRAMS and not was_low
                 if remaining_grams >= CYLINDER_REARM_GRAMS:
@@ -525,8 +526,7 @@ def dashboard_data(period: str = Query(default="1h"),
         "alert" if mq2_alert_active else "watch" if high_streak else "normal"
     )
     empty_grams = float(settings["empty_weight_grams"] or 0) if settings else 0.0
-    gross_grams = float(load_cell["weight_grams"]) if load_cell else None
-    remaining_grams = max(0.0, gross_grams - empty_grams) if gross_grams is not None else None
+    remaining_grams = float(load_cell["weight_grams"]) if load_cell else None
     mq2_outbox = outbox_stats.get("mq2")
     cylinder_outbox = outbox_stats.get("cylinder")
     mq2_mail_count = int(legacy_stats["mq2_legacy"]) + (int(mq2_outbox["total"]) if mq2_outbox else 0)
@@ -578,7 +578,7 @@ def dashboard_data(period: str = Query(default="1h"),
         },
         "cylinder": {
             "has_reading": load_cell is not None,
-            "weight_grams": round(gross_grams, 1) if gross_grams is not None else None,
+            "weight_grams": round(remaining_grams, 1) if remaining_grams is not None else None,
             "recorded_at": _iso(load_cell["recorded_at"]) if load_cell else None,
             "empty_weight_grams": round(empty_grams, 1),
             "remaining_grams": round(remaining_grams, 1) if remaining_grams is not None else None,
@@ -589,7 +589,7 @@ def dashboard_data(period: str = Query(default="1h"),
             "low_weight": remaining_grams is not None and remaining_grams < CYLINDER_LOW_GRAMS,
             "points": [
                 {"time": _iso(row["bucket"]),
-                 "weight_grams": round(max(0.0, float(row["weight_grams"]) - empty_grams), 1)}
+                 "weight_grams": round(float(row["weight_grams"]), 1)}
                 for row in weight_points
             ],
             "emails": {"total": cylinder_mail_count, "last_sent_at": _iso(last_cylinder_mail)},
