@@ -292,7 +292,7 @@ $('cylinderSettingsForm').addEventListener('submit', async (event) => {
     const response = await fetch('/api/cylinder-settings', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ empty_weight_grams: emptyWeightKg * 1000 }),
+      body: JSON.stringify({ empty_weight_grams: emptyWeightKg}),
     });
     if (!response.ok) throw new Error(`API returned ${response.status}`);
     message.textContent = 'Empty cylinder weight saved.';
